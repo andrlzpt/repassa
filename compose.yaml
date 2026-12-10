@@ -1,0 +1,20 @@
+services:
+  mongodb:
+    image: mongodb/mongodb-atlas-local:preview
+    hostname: mongodb
+    environment:
+      MONGODB_INITDB_ROOT_USERNAME: repassa
+      MONGODB_INITDB_ROOT_PASSWORD: ${MONGODB_ROOT_PASSWORD:?Defina MONGODB_ROOT_PASSWORD}
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY:?Defina VOYAGE_API_KEY}
+      EMBEDDING_PROVIDER_ENDPOINT: ${VOYAGE_EMBEDDING_PROVIDER_ENDPOINT:-https://ai.mongodb.com/v1/embeddings}
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - db:/data/db
+      - configdb:/data/configdb
+      - mongot:/data/mongot
+
+volumes:
+  db:
+  configdb:
+  mongot:

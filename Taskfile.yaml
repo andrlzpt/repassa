@@ -1,0 +1,73 @@
+version: "3"
+
+tasks:
+  up:
+    desc: Inicia o MongoDB local
+    cmds:
+      - docker compose up -d
+
+  status:
+    desc: Mostra o estado dos serviços
+    cmds:
+      - docker compose ps
+
+  logs:
+    desc: Acompanha os logs do MongoDB
+    cmds:
+      - docker compose logs --follow --tail=100 mongodb
+
+  down:
+    desc: Para os serviços preservando os dados
+    cmds:
+      - docker compose down
+
+  mongo-script:
+    internal: true
+    silent: true
+    requires:
+      vars: [SCRIPT]
+    cmds:
+      - |
+        {
+          cat <<'JS'
+        const connection = new Mongo("mongodb://127.0.0.1:27017/?directConnection=true");
+        const admin = connection.getDB("admin");
+
+        if (!admin.auth(
+          process.env.MONGODB_INITDB_ROOT_USERNAME,
+          process.env.MONGODB_INITDB_ROOT_PASSWORD
+        )) {
+          throw new Error("Falha na autenticação local");
+        }
+
+        const db = admin;
+        JS
+          cat "{{.SCRIPT}}"
+        } | docker compose exec -T mongodb mongosh --quiet --nodb --file /dev/stdin
+
+  seed:
+    desc: Carrega os dez trechos fictícios
+    cmds:
+      - task: mongo-script
+        vars:
+          SCRIPT: demo-inicial/seed-demo.js
+
+  index:
+    desc: Cria o índice ou consulta seu estado
+    cmds:
+      - task: mongo-script
+        vars:
+          SCRIPT: demo-inicial/create-demo-index.js
+
+  demo:
+    desc: Executa a busca semântica e mostra o top 3
+    cmds:
+      - task: mongo-script
+        vars:
+          SCRIPT: demo-inicial/query-demo.js
+  
+  reset:
+    desc: Remove os containers e todos os dados locais do projeto
+    prompt: "Apagar todo o MongoDB local, incluindo dados, usuários e índices?"
+    cmds:
+      - docker compose down --volumes --remove-orphans
